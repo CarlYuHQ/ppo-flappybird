@@ -1,0 +1,32 @@
+# --- 模型、日志、备份（不上传）---
+trained_models/
+tensorboard_ppo/
+backup_*/
+
+# --- 资源与示意图（不上传，见 assets/README.md 自行准备）---
+assets/sprites/*
+!assets/README.md
+image/
+flappy_bird/
+
+# --- 本地长文档（不上传）---
+README_DETAILED.md
+RL_ALGORITHMS_GUIDE.md
+/ReadMe.md
+
+# --- Python / IDE ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.idea/
+.vscode/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# --- OS ---
+Thumbs.db
+Desktop.ini
+.DS_Store
