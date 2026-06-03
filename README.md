@@ -46,7 +46,7 @@ python train_ppo_good.py --lr 3e-5 --gamma 0.99 --lmbda 0.95 --eps 0.2 --epochs 
   --max_grad_norm 0.5 --metrics_window 100 --convergence_threshold 4.0
 ```
 
-默认将 checkpoint 写入 `trained_models/`（已在 `.gitignore` 中，不会提交到 Git）：
+默认将 checkpoint 写入 `trained_models/`：
 
 - `flappy_bird_actor_good`
 - `flappy_bird_critic_good`
