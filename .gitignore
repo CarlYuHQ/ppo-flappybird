@@ -3,9 +3,7 @@ trained_models/
 tensorboard_ppo/
 backup_*/
 
-# --- 资源与示意图（不上传，见 assets/README.md 自行准备）---
-assets/sprites/*
-!assets/README.md
+# --- 示意图与演示素材（不上传）；assets/sprites 已纳入仓库 ---
 image/
 flappy_bird/
 

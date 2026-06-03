@@ -28,11 +28,11 @@ cd ppo-flappybird
 pip install -r requirements.txt
 ```
 
-### 2. 准备游戏资源（必做）
+### 2. 训练（PPO）
 
-仓库**不包含** `assets/sprites/` 下的图片。请按 [assets/README.md](assets/README.md) 放置 6 个 PNG 精灵文件后再运行训练或试玩。
+游戏精灵图已包含在 `assets/sprites/`（见 [assets/README.md](assets/README.md)），克隆后可直接运行。
 
-### 3. 训练（PPO）
+### 3. 训练命令示例
 
 ```bash
 python train_ppo_good.py --lr 3e-5 --gamma 0.99 --lmbda 0.95 --eps 0.2 --epochs 4 \
@@ -47,7 +47,7 @@ python train_ppo_good.py --lr 3e-5 --gamma 0.99 --lmbda 0.95 --eps 0.2 --epochs 
 
 **断点续训**：取消 `train_ppo_good.py` 中加载 checkpoint 的注释（约 178–189 行），用相同超参重新运行即可加载权重与优化器状态；episode 计数会重置，但策略会继续学习。
 
-### 4. 试玩已训练模型
+### 4. 试玩已训练模型（需先训练或自备 checkpoint）
 
 ```bash
 python play_ppo_good.py
@@ -86,8 +86,8 @@ ppo-flappybird/
 ├── play_ppo_good.py      # 仅推理
 ├── scripts/
 │   └── merge_tensorboard_laptop_runs.py
-├── assets/
-│   └── README.md         # 精灵图放置说明
+├── assets/sprites/       # 游戏精灵图（已纳入仓库）
+│   └── README.md
 ├── requirements.txt
 └── README.md
 ```
@@ -124,7 +124,6 @@ ppo-flappybird/
 - `trained_models/` 模型权重  
 - `tensorboard_ppo/`、`backup_*/` 日志与备份  
 - `image/`、`flappy_bird/` 示意图与 GIF  
-- `assets/sprites/*.png` 精灵图（需自行准备）  
 
 ## 参考
 
