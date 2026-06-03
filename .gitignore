@@ -1,6 +1,7 @@
 # --- 模型、日志、备份（不上传）---
 trained_models/
 tensorboard_ppo/
+tensorboard_export/
 backup_*/
 
 # --- 示意图与演示素材（不上传）；assets/sprites 已纳入仓库 ---

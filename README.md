@@ -80,6 +80,15 @@ tensorboard --logdir tensorboard_ppo/merged_global
 
 合并日志含 `*_smooth` 平滑曲线，便于观察趋势。
 
+按类别导出 PNG（`metrics/`、`train/`、`other/`）：
+
+```bash
+python scripts/export_tensorboard_plots.py
+# 仅导出平滑曲线: python scripts/export_tensorboard_plots.py --smooth-only
+```
+
+默认输出到 `tensorboard_export/`，并生成 `tensorboard_export/README.md` 索引。
+
 ## 项目结构
 
 ```
