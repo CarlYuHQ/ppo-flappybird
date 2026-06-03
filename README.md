@@ -15,8 +15,14 @@
 ## 环境要求
 
 - Python 3.8+
-- 建议使用 GPU（CUDA）；CPU 可运行但较慢
 - Windows / Linux / macOS 均可
+
+| 场景 | 设备建议 |
+|------|----------|
+| **训练**（`train_ppo_good.py` 等） | 强烈建议 **GPU（CUDA）**；CPU 可跑但极慢（大量 CNN 前向与 PPO 更新） |
+| **试玩**（`play_ppo_good.py`） | **CPU / GPU 均可**；每步仅一次 Actor 前向，CPU 通常足够流畅 |
+
+代码会在有 CUDA 时自动用 GPU，否则回退到 CPU（训练与试玩一致）。
 
 ## 快速开始
 
@@ -57,6 +63,7 @@ python play_ppo_good.py --saved_path trained_models --max_episodes 10
 - 默认**贪心**动作（`actor.eval()`，关闭 Dropout）
 - 左侧：计分规则与累计统计；右侧：游戏画面
 - `ESC` 或关闭窗口退出
+- 无独显或笔记本省电模式可直接 CPU 试玩；有 GPU 时会自动用于推理
 
 ### 5. TensorBoard（本地）
 

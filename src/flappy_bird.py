@@ -214,7 +214,8 @@ class FlappyBird(object):
             self.image_size,
             self.image_size,
         )
-        frame = torch.tensor(processed).cuda()
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        frame = torch.tensor(processed, device=device)
 
         if not self.frame_buffer:
             # 首帧时用同一帧填满队列（冷启动）
