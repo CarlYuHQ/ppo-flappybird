@@ -25,6 +25,10 @@ __pycache__/
 dist/
 build/
 
+# --- Archives ---
+*.rar
+*.zip
+
 # --- OS ---
 Thumbs.db
 Desktop.ini

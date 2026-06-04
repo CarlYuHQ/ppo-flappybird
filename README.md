@@ -7,8 +7,8 @@
 | 脚本 | 说明 |
 |------|------|
 | `train_ppo_good.py` | **推荐** PPO 训练：GAE + done-mask、梯度裁剪、TensorBoard 指标、断点恢复、每 10 episode 存盘 |
-| `train_ppo_bad.py` | PPO 对照实现（更新时机不同） |
-| `train_dqn.py` | DQN 基线（同一环境） |
+| `train_ppo_bad.py` | PPO 对照；权重在 `trained_models/ppo_bad/`，日志 `tensorboard_ppo_bad` |
+| `train_dqn.py` | DQN 基线；权重在 `trained_models/dqn/`，日志 `tensorboard_dqn` |
 | `play_ppo_good.py` | **仅测试**：加载 Actor，左侧积分面板 + 右侧游戏，不训练 |
 | `scripts/merge_tensorboard_laptop_runs.py` | 将多次 resume 的 TensorBoard 日志按全局 episode 合并（本地使用） |
 
@@ -46,12 +46,31 @@ python train_ppo_good.py --lr 3e-5 --gamma 0.99 --lmbda 0.95 --eps 0.2 --epochs 
   --max_grad_norm 0.5 --metrics_window 100 --convergence_threshold 4.0
 ```
 
-默认将 checkpoint 写入 `trained_models/`：
+默认将 checkpoint 写入 `trained_models/`（与 bad / dqn **分目录**，互不覆盖）：
 
-- `flappy_bird_actor_good`
-- `flappy_bird_critic_good`
+- PPO good：`flappy_bird_actor_good`、`flappy_bird_critic_good`
+- PPO bad：`trained_models/ppo_bad/flappy_bird_actor`、`flappy_bird_critic`
+- DQN：`trained_models/dqn/flappy_bird_dqn`
 
-**断点续训**：取消 `train_ppo_good.py` 中加载 checkpoint 的注释（约 178–189 行），用相同超参重新运行即可加载权重与优化器状态；episode 计数会重置，但策略会继续学习。
+三者均 **每 10 局自动保存**，且 **启动时自动断点恢复**（目录里已有文件即加载）。
+
+**PPO good 断点续训**：`train_ppo_good.py` 中加载代码需保持启用（约 178–189 行）；episode 计数会重置，策略会继续学习。
+
+#### PPO bad（对照）
+
+```bash
+python train_ppo_bad.py --lr 3e-5 --gamma 0.99 --lmbda 0.95 --eps 0.2 --epochs 4 \
+  --batch_size 2048 --mini_batch_size 256 --num_iters 20000
+```
+
+#### DQN
+
+```bash
+python train_dqn.py --lr 1e-5 --gamma 0.99 --batch_size 32 --num_episodes 20000 \
+  --initial_epsilon 0.1 --final_epsilon 1e-4 --replay_memory_size 50000
+```
+
+TensorBoard：`tensorboard --logdir tensorboard_ppo_bad` 或 `tensorboard --logdir tensorboard_dqn`。
 
 ### 4. 试玩已训练模型（需先训练或自备 checkpoint）
 
@@ -137,8 +156,8 @@ ppo-flappybird/
 
 以下目录/文件仅保留在本地（见 `.gitignore`）：
 
-- `trained_models/` 模型权重  
-- `tensorboard_ppo/`、`backup_*/` 日志与备份  
+- `trained_models/` 下所有权重（含 `ppo_bad/`、`dqn/` 与 good 的 `*_good` 文件）  
+- `tensorboard_ppo/`、`tensorboard_ppo_bad/`、`tensorboard_dqn/`、`backup_*/` 日志与备份  
 - `image/`、`flappy_bird/` 示意图与 GIF  
 
 ## 参考
