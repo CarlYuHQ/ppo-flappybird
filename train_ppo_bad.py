@@ -25,6 +25,8 @@ def get_args():
     parser.add_argument("--eps", type=float, default=0.2)
     parser.add_argument("--batch_size", type=int, default=2048)
     parser.add_argument("--mini_batch_size", type=int, default=64)
+    parser.add_argument("--metrics_window", type=int, default=100)
+    parser.add_argument("--convergence_threshold", type=float, default=4.0)
 
     args = parser.parse_args()
     return args
@@ -114,6 +116,9 @@ def train(opt):
     max_reward = float("-inf")
     iter = 0
     replay_memory = []
+    episode_returns = []
+    convergence_episode = None
+    update_count = 0
     train_start_time = time.time()
 
     while iter < opt.num_iters:
@@ -149,9 +154,16 @@ def train(opt):
                 advantage = compute_advantage(opt.gamma, opt.lmbda, td_delta).to(device)
                 old_log_probs = torch.log(actor(states).gather(1, actions)).detach()
 
+            last_actor_loss = 0.0
+            last_critic_loss = 0.0
+            last_entropy = 0.0
+            last_ratio_mean = 1.0
+
             for _ in range(opt.epochs):
                 for index in BatchSampler(SubsetRandomSampler(range(n)), opt.mini_batch_size, False):
-                    log_probs = torch.log(actor(states[index]).gather(1, actions[index]))
+                    batch_probs = actor(states[index])
+                    action_dist = torch.distributions.Categorical(batch_probs)
+                    log_probs = action_dist.log_prob(actions[index].squeeze(1)).unsqueeze(1)
                     ratio = torch.exp(log_probs - old_log_probs[index])
                     surr1 = ratio * advantage[index]
                     surr2 = torch.clamp(ratio, 1 - opt.eps, 1 + opt.eps) * advantage[index]
@@ -164,21 +176,46 @@ def train(opt):
                     critic_loss.backward()
                     actor_optimizer.step()
                     critic_optimizer.step()
+
+                    last_actor_loss = actor_loss.item()
+                    last_critic_loss = critic_loss.item()
+                    last_entropy = action_dist.entropy().mean().item()
+                    last_ratio_mean = ratio.mean().item()
+
+            update_count += 1
+            writer.add_scalar("train/actor_loss", last_actor_loss, update_count)
+            writer.add_scalar("train/critic_loss", last_critic_loss, update_count)
+            writer.add_scalar("train/entropy", last_entropy, update_count)
+            writer.add_scalar("train/ratio_mean", last_ratio_mean, update_count)
             replay_memory = []
 
-        iter += 1
+        episode_returns.append(episode_return)
+        window_size = min(len(episode_returns), opt.metrics_window)
+        recent_scores = episode_returns[-window_size:]
+        avg_score = sum(recent_scores) / window_size
+        score_std = torch.tensor(recent_scores).std(unbiased=False).item() if window_size > 1 else 0.0
         elapsed_sec = time.time() - train_start_time
-        writer.add_scalar("metrics/score", episode_return, iter)
-        writer.add_scalar("metrics/best_score", max_reward, iter)
-        writer.add_scalar("step_rewards", episode_return, iter)
-        writer.add_scalar("metrics/training_time_sec", elapsed_sec, iter)
+
+        if convergence_episode is None and avg_score >= opt.convergence_threshold:
+            convergence_episode = iter + 1
+
+        iter += 1
 
         if (iter + 1) % 10 == 0:
             print(
-                "episode:{} \t score:{:.3f} \t best:{:.3f} \t elapsed:{:.1f}s".format(
-                    iter + 1, episode_return, max_reward, elapsed_sec
+                "episode:{} \t score:{:.3f} \t avg_score({}ep):{:.3f} \t std:{:.3f} \t elapsed:{:.1f}s".format(
+                    iter + 1, episode_return, window_size, avg_score, score_std, elapsed_sec
                 )
             )
+
+        writer.add_scalar("metrics/score", episode_return, iter)
+        writer.add_scalar("metrics/avg_score", avg_score, iter)
+        writer.add_scalar("metrics/best_score", max_reward, iter)
+        writer.add_scalar("metrics/score_std", score_std, iter)
+        writer.add_scalar("metrics/training_time_sec", elapsed_sec, iter)
+        writer.add_scalar("step_rewards", episode_return, iter)
+        if convergence_episode is not None:
+            writer.add_scalar("metrics/convergence_speed_episode", convergence_episode, iter)
 
         if (iter + 1) % opt.save_interval == 0:
             torch.save(

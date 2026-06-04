@@ -48,6 +48,8 @@ def get_args():
     parser.add_argument("--saved_path", type=str, default="trained_models/dqn")
     parser.add_argument("--save_interval", type=int, default=10,
                         help="Save checkpoint every N episodes.")
+    parser.add_argument("--metrics_window", type=int, default=100)
+    parser.add_argument("--convergence_threshold", type=float, default=4.0)
     args = parser.parse_args()
     return args
 
@@ -85,6 +87,9 @@ def train(opt):
     episode = 0
     episode_return = 0.0
     max_episode_return = float("-inf")
+    episode_returns = []
+    convergence_episode = None
+    update_count = 0
     train_start_time = time.time()
     loss = 0.0
 
@@ -123,6 +128,11 @@ def train(opt):
             loss = torch.mean(criterion(q_values, q_targets))
             loss.backward()
             optimizer.step()
+            update_count += 1
+            writer.add_scalar("train/critic_loss", loss.item(), update_count)
+            writer.add_scalar("train/actor_loss", prediction.max().item(), update_count)
+            writer.add_scalar("train/entropy", epsilon, update_count)
+            writer.add_scalar("train/ratio_mean", 1.0, update_count)
 
         if env_step % opt.target_update_freq == 0:
             target_q_net.load_state_dict(model.state_dict())
@@ -137,18 +147,29 @@ def train(opt):
                     )
                 )
 
+            episode_returns.append(episode_return)
+            window_size = min(len(episode_returns), opt.metrics_window)
+            recent_scores = episode_returns[-window_size:]
+            avg_score = sum(recent_scores) / window_size
+            score_std = torch.tensor(recent_scores).std(unbiased=False).item() if window_size > 1 else 0.0
             elapsed_sec = time.time() - train_start_time
+
+            if convergence_episode is None and avg_score >= opt.convergence_threshold:
+                convergence_episode = episode
+
             writer.add_scalar("metrics/score", episode_return, episode)
+            writer.add_scalar("metrics/avg_score", avg_score, episode)
             writer.add_scalar("metrics/best_score", max_episode_return, episode)
-            writer.add_scalar("step_rewards", episode_return, episode)
+            writer.add_scalar("metrics/score_std", score_std, episode)
             writer.add_scalar("metrics/training_time_sec", elapsed_sec, episode)
-            writer.add_scalar("train/loss", loss, episode)
-            writer.add_scalar("train/epsilon", epsilon, episode)
+            writer.add_scalar("step_rewards", episode_return, episode)
+            if convergence_episode is not None:
+                writer.add_scalar("metrics/convergence_speed_episode", convergence_episode, episode)
 
             if episode % 10 == 0:
                 print(
-                    "episode:{} \t score:{:.3f} \t best:{:.3f} \t env_step:{} \t elapsed:{:.1f}s".format(
-                        episode, episode_return, max_episode_return, env_step, elapsed_sec
+                    "episode:{} \t score:{:.3f} \t avg_score({}ep):{:.3f} \t std:{:.3f} \t env_step:{} \t elapsed:{:.1f}s".format(
+                        episode, episode_return, window_size, avg_score, score_std, env_step, elapsed_sec
                     )
                 )
 

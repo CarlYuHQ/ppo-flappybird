@@ -72,6 +72,23 @@ python train_dqn.py --lr 1e-5 --gamma 0.99 --batch_size 32 --num_episodes 20000 
 
 TensorBoard：`tensorboard --logdir tensorboard_ppo_bad` 或 `tensorboard --logdir tensorboard_dqn`。
 
+三种训练的 **TensorBoard 标签已对齐**（便于同屏对比）：
+
+| 标签 | 横轴 | good / bad / dqn |
+|------|------|------------------|
+| `metrics/score` | 局 | 单局回报 |
+| `metrics/avg_score` | 局 | 最近 100 局均分 |
+| `metrics/best_score` | 局 | 历史最高单局 |
+| `metrics/score_std` | 局 | 滚动标准差 |
+| `metrics/convergence_speed_episode` | 局 | 均分首次 ≥ 阈值（默认 4.0） |
+| `step_rewards` | 局 | 与 `metrics/score` 相同 |
+| `train/actor_loss` | 更新次数 | PPO：策略损失；DQN：最大 Q（参考） |
+| `train/critic_loss` | 更新次数 | PPO：价值损失；DQN：TD 损失 |
+| `train/entropy` | 更新次数 | PPO：策略熵；DQN：ε（探索率） |
+| `train/ratio_mean` | 更新次数 | PPO：clip 比率；DQN：恒为 1 |
+
+**说明**：需用**新代码重新训练**后日志才有完整指标；旧 `events` 文件不会自动补全。
+
 ### 4. 试玩已训练模型（需先训练或自备 checkpoint）
 
 ```bash
